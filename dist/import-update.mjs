@@ -5,7 +5,7 @@ const manual=q=>q.answerSource==='manual'||q.explanationSource==='manual'||!!q.m
 export function planImportUpdate(bank,result){
  const saved=new Map(bank.map(q=>[bankQuestionKey(q),q])),seen=new Set(),rows=[];
  for(const incoming of result.questions){const key=bankQuestionKey(incoming);if(seen.has(key))continue;seen.add(key);const old=saved.get(key);const changed=old&&(content(old)!==content(incoming)||(old.sourceVersion&&incoming.sourceVersion&&old.sourceVersion!==incoming.sourceVersion));rows.push({key,incoming,old,kind:!old?'new':changed?manual(old)?'protected':'changed':'existing'})}
- for(const source of result.sources){if(!Array.isArray(source.slideKeys))continue;const present=new Set(source.slideKeys);for(const old of bank.filter(q=>q.sourceId===source.id&&!q.sharedDeck)){const key=bankQuestionKey(old);if(!seen.has(key))rows.push({key,old,kind:present.has(key)?'unread':'removed'})}}
+ for(const source of result.sourceSnapshots||result.sources){if(!Array.isArray(source.slideKeys))continue;const present=new Set(source.slideKeys);for(const old of bank.filter(q=>q.sourceId===source.id&&!q.sharedDeck)){const key=bankQuestionKey(old);if(!seen.has(key))rows.push({key,old,kind:present.has(key)?'unread':'removed'})}}
  return {rows,counts:Object.fromEntries(['new','existing','changed','protected','unread','removed'].map(kind=>[kind,rows.filter(r=>r.kind===kind).length])),subjects:[...new Set(result.questions.map(questionSubject).filter(Boolean))]};
 }
 export function applyImportUpdate(bank,plan,{update=[],remove=[]}={}){

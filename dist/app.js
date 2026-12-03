@@ -444,9 +444,10 @@ const resources = setupResources({
       );
       return false;
     }
-    const before=bank,plan=planImportUpdate(bank,result);
+    const before=bank,connection=resources.apiToken(),plan=planImportUpdate(bank,result);
     const choices=plan.rows.some(r=>['changed','protected','removed'].includes(r.kind))?await reviewImportUpdate(plan):{};
     if(!choices)return false;
+    if(!resources.active()||resources.apiToken()!==connection){message('Kết nối tài khoản đã thay đổi. Chưa lưu cập nhật; hãy kết nối lại và quét lại nguồn.','sources');return false}
     if(bank!==before||session&&!session.done||aiRunning){message('Thư viện hoặc tác vụ đã thay đổi trong khi duyệt. Hãy nhập lại để đối chiếu bản mới nhất.','sources');return false}
     const merged = applyImportUpdate(bank,plan,choices);
     if (!write("sot-bank", merged)) return false;
