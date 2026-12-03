@@ -495,7 +495,7 @@ const resources = setupResources({
     return { count: count() };
   },
 });
-slideStudy=setupSlideStudy({root:$('slides'),getImage:(q,options)=>resources.slideBlob(q,options),loadSource:id=>resources.loadPresentation(id),isActive:()=>view==='slides',openSources:()=>switchView('sources')});
+slideStudy=setupSlideStudy({root:$('slides'),getImage:(q,options)=>q.sharedDeck?publicSlideBlobs.get({...q,url:new URL(sharedImagePath(q),DATA_API_BASE).href},options):resources.slideBlob(q,options),listPublic:async()=>(await deckRequest(DATA_API_BASE,'/v1/decks',{signal:AbortSignal.timeout(15000)})).json(),loadPublic:async id=>(await deckRequest(DATA_API_BASE,'/v1/decks/'+encodeURIComponent(id),{signal:AbortSignal.timeout(20000)})).json(),loadSource:id=>resources.loadPresentation(id),isActive:()=>view==='slides',openSources:()=>switchView('sources')});
 slideStudy.setAccount(slideStudyProfile).then(()=>slideStudy.setSources(slideStudySources));
 const shared = setupSharedDecks({
   base: DATA_API_BASE,
