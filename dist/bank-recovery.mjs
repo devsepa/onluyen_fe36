@@ -10,8 +10,8 @@ export function createBankRecoveryStore({indexedDB=globalThis.indexedDB}={}){
   request.onsuccess=()=>resolve(request.result);
   request.onerror=request.onblocked=()=>reject(Error('Không mở được nơi lưu khôi phục. Chưa xóa câu hỏi.'));
  });
- async function archive(questions,label){
-  const record={id:crypto.randomUUID(),createdAt:Date.now(),label,questions:structuredClone(questions)};
+ async function archive(questions,label,{kind,owner}={}){
+  const record={id:crypto.randomUUID(),createdAt:Date.now(),label,questions:structuredClone(questions),...(kind==='sync'?{kind,owner}: {})};
   const db=await open();await new Promise((resolve,reject)=>{
    const tx=db.transaction('deletions','readwrite');tx.objectStore('deletions').add(record);
    tx.oncomplete=resolve;tx.onerror=tx.onabort=()=>reject(Error('Chưa lưu được bản khôi phục. Đã giữ nguyên câu hỏi, không xóa.'));

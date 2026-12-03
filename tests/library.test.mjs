@@ -99,3 +99,9 @@ test('border detection trims only nearly uniform dark bands around a white slide
  const width=100,height=100,data=new Uint8ClampedArray(width*height*4);for(let y=0;y<height;y++)for(let x=0;x<width;x++){const i=(y*width+x)*4;data[i]=data[i+1]=data[i+2]=y<10||y>=90?25:255;data[i+3]=255}assert.deepEqual(detectSlideBorders(data,width,height),{top:.1,bottom:.1});
  data.fill(255);assert.deepEqual(detectSlideBorders(data,width,height),{top:0,bottom:0});for(let i=0;i<data.length;i+=4){data[i]=data[i+1]=data[i+2]=20;data[i+3]=255}assert.deepEqual(detectSlideBorders(data,width,height),{top:0,bottom:0});
 });
+
+test('sync refuses replacement when recovery cannot be saved and honors a cancelled preview',async()=>{
+ const store=new PrivateLibrary({storage:new Memory()}),remote=async(url,init)=>store.fetch(new Request('https://private'+new URL(url).pathname.replace('/v1/library',''),init));let bank=[q()],generation=0,review=false,recoveryFail=false,archived=0;const settings=new Map();
+ const client=createLibrarySync({base:'https://sync.test',getToken:()=> 'test',getQuestions:()=>bank,applyQuestions:next=>{bank=next;generation++;return true},getGeneration:()=>generation,media:memoryMedia(),getBlob:async()=>image,storage:{getItem:k=>settings.get(k),setItem:(k,v)=>settings.set(k,v)},fetcher:remote,onReview:async()=>review,beforeApply:async()=>{archived++;if(recoveryFail)throw Error('No recovery space')}});client.account({email:'safe@example.com'});assert.equal(await client.sync(),false);assert.equal((await(await call(store,'/manifest')).json()).questions.length,0);
+ review=true;await client.sync();const saved=await(await call(store,'/manifest')).json();await call(store,'/manifest','PUT',{revision:saved.revision,questions:saved.questions.map(v=>({...v,answer:'B'})),deleted:[]});recoveryFail=true;await assert.rejects(client.sync(),/No recovery space/);assert.equal(bank[0].answer,'A');assert.equal(archived,1);client.cancel();
+});

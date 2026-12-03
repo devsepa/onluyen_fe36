@@ -1,3 +1,5 @@
+import {chooseSyncConflicts} from './sync-review.mjs';
+import {bankQuestionKey} from './bank-merge.mjs';
 import {practiceSubjects,subjectKey} from './subjects.mjs?v=2026.11.16.26';
 import {readyForPractice} from './ai.mjs?v=2026.11.16.26';
 import {mergeQuestionBanks} from './bank-merge.mjs?v=2026.11.16.26';
@@ -9,21 +11,6 @@ import {createBankRecoveryStore,deleteQuestionsSafely,recoverableQuestions} from
 function add(parent,tag,text,className){const element=document.createElement(tag);if(text!==undefined)element.textContent=text;if(className)element.className=className;parent.append(element);return element}
 function button(parent,text,fn,className='secondary'){const element=add(parent,'button',text,className);element.type='button';element.onclick=fn;return element}
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000)}
-async function chooseConflict(conflicts,getImage){return new Promise(resolve=>{
- const dialog=document.createElement('dialog');dialog.className='library-conflict-dialog';add(dialog,'h2',conflicts.length+' câu có thay đổi khác nhau');add(dialog,'p','Xem hai bản dưới đây. Lựa chọn sẽ áp dụng cho toàn bộ '+conflicts.length+' câu bị xung đột; các câu khác sẽ được hợp nhất.');
- const list=add(dialog,'div'),pager=add(dialog,'div',undefined,'row');let page=0,chosen=null;const urls=new Set();
- const prev=button(pager,'← Trước',()=>{page--;render()}),label=add(pager,'span'),next=button(pager,'Tiếp →',()=>{page++;render()});
- function render(){for(const url of urls)URL.revokeObjectURL(url);urls.clear();list.replaceChildren();
-  for(const conflict of conflicts.slice(page*5,page*5+5)){const q=conflict.local||conflict.remote,article=add(list,'article');add(article,'h3',q.sourceName+' · Slide '+q.slide);const pair=add(article,'div',undefined,'library-conflict-versions');
-   for(const [title,question]of [['Trên máy này',conflict.local],['Đã đồng bộ',conflict.remote]]){const details=add(pair,'details');details.open=true;add(details,'summary',title);if(!question){add(details,'p','Đã xóa câu này.');continue}
-    add(details,'pre',question.stem+'\n'+question.options.map(o=>o.id+'. '+o.text).join('\n')+'\nĐáp án: '+(question.answer||'Chưa có')+'\nGiải thích: '+(question.explanation||'Chưa có'));
-    if(getImage&&question.mediaId){const image=add(details,'img');image.alt='Ảnh gốc · '+title;getImage(question).then(blob=>{if(blob&&image.isConnected){const url=URL.createObjectURL(blob);urls.add(url);image.src=url}}).catch(()=>{image.alt='Chưa tải được ảnh của bản này.'})}
-   }
-  }
-  label.textContent=(page*5+1)+'–'+Math.min(conflicts.length,(page+1)*5)+' / '+conflicts.length;prev.disabled=page===0;next.disabled=(page+1)*5>=conflicts.length;
- }
- const row=add(dialog,'div',undefined,'row');button(row,'Giữ bản trên máy',()=>{chosen='local';dialog.close()});button(row,'Dùng bản đã đồng bộ',()=>{chosen='remote';dialog.close()});button(row,'Để sau',()=>dialog.close(),'text-button');dialog.onclose=()=>{for(const url of urls)URL.revokeObjectURL(url);dialog.remove();resolve(chosen)};dialog.oncancel=()=>{chosen=null};document.body.append(dialog);render();dialog.showModal();
-})}
 export function setupLibraryManager({base,getBank,setBank,getGeneration,getToken,getBlob,getDetails,media,canChange,onPractice,getRecoveryQuestions=()=>[],getSharedRecovery,storage=localStorage}={}){
  const root=document.getElementById('library'),panel=document.createElement('section');panel.className='card library-manager';panel.setAttribute('aria-label','Quản lý môn và đồng bộ riêng tư');root.querySelector('.section-heading').before(panel);
  const heading=add(panel,'div',undefined,'library-manager-heading');add(heading,'h2','Môn học của bạn');const toolbar=add(heading,'div',undefined,'row');const exportAll=button(toolbar,'↓ Sao lưu trọn bộ',()=>exportQuestions(getBank(),'thu-vien'));
@@ -42,7 +29,9 @@ export function setupLibraryManager({base,getBank,setBank,getGeneration,getToken
  heading.after(privacy,cards);
  const management=add(panel,'details',undefined,'library-management-details');add(management,'summary','Sao lưu, khôi phục & đồng bộ riêng tư');management.append(toolbar,backupHelp,syncPanel);
  function status(text){progress.textContent=text;progress.hidden=!text}
- const sync=createLibrarySync({base,getToken,getQuestions:getBank,applyQuestions:questions=>setBank(questions,{sync:true}),getGeneration,media,getBlob,getDetails,storage,onConflict:(conflicts,context)=>document.body.classList.contains('quiz-active')?null:chooseConflict(conflicts,context?.getImage),onStatus:state=>{if(!state.keepText)syncText.textContent=state.text;identity.textContent=state.owner?'Kho riêng · '+state.owner:'Thư viện riêng tư';auto.checked=state.enabled;stop.hidden=!state.busy&&!operation;syncButton.disabled=state.busy||!!operation||!profile;auto.disabled=!profile||!!operation;refreshButtons()}});sync.watch();
+ const sync=createLibrarySync({base,getToken,getQuestions:getBank,applyQuestions:questions=>setBank(questions,{sync:true}),getGeneration,media,getBlob,getDetails,storage,onConflict:(conflicts,context)=>context?.background||document.body.classList.contains('quiz-active')?null:chooseSyncConflicts(conflicts,context?.getImage,context?.signal),
+ beforeApply:async(questions,context)=>{if(questions.length)await recoveryStore.archive(questions,'Bản trên máy trước đồng bộ',{kind:'sync',owner:context.owner});if(context.cloudBefore?.length)await recoveryStore.archive(context.cloudBefore,'Bản kho riêng trước đồng bộ (lấy lại về máy)',{kind:'sync',owner:context.owner})},
+ onReview:async(summary,context)=>{const a=summary.device,b=summary.cloud,changing=a.added+a.updated+a.removed+b.added+b.updated+b.removed;if(!changing)return true;if(context.background)return !a.updated&&!a.removed&&!b.updated&&!b.removed;return askConfirm(`Trên máy: thêm ${a.added}, cập nhật ${a.updated}, xoá ${a.removed} câu.\nKho riêng: thêm ${b.added}, cập nhật ${b.updated}, xoá ${b.removed} câu.\nSau đồng bộ: ${summary.total} câu.\n${summary.before.length?'Bản câu cũ sẽ được lưu vào Khôi phục trước khi thay đổi.':'Không có câu cũ trên máy bị thay thế.'}`,{title:'Xem trước đồng bộ riêng tư',okText:'Áp dụng đồng bộ',danger:!!(a.removed||b.removed)})},onStatus:state=>{if(!state.keepText)syncText.textContent=state.text;identity.textContent=state.owner?'Kho riêng · '+state.owner:'Thư viện riêng tư';auto.checked=state.enabled;stop.hidden=!state.busy&&!operation;syncButton.disabled=state.busy||!!operation||!profile;auto.disabled=!profile||!!operation;refreshButtons()}});sync.watch();
  function busy(){return !!operation||sync.isBusy()}
  function refreshButtons(){exportAll.disabled=busy()||!getBank().length;restore.disabled=busy();recover.disabled=busy();for(const b of cards.querySelectorAll('button'))b.disabled=busy()||b.dataset.noReady==='true';syncButton.disabled=busy()||!profile}
  async function deleteQuestions(select,label){
@@ -75,7 +64,13 @@ export function setupLibraryManager({base,getBank,setBank,getGeneration,getToken
   const historyQuestions=recoverableQuestions(getBank(),getRecoveryQuestions());
   if(historyQuestions.length)records.push({label:'Bài đang làm và lịch sử (có thể chỉ còn một phần)',questions:historyQuestions});
   function renderRecords(){list.replaceChildren();let available=0;
-   for(const record of records){const candidates=recoverableQuestions(getBank(),record.questions);if(!candidates.length)continue;available++;
+   for(const record of records){
+    if(record.kind==='sync'){
+     if(record.owner!==profile?.email?.toLowerCase())continue;available++;
+     const article=add(list,'article',undefined,'subject-library-card');add(article,'h3',record.label);add(article,'p',`${record.questions.length} câu trước khi thay đổi · ${new Date(record.createdAt).toLocaleString('vi-VN')}`);
+     button(article,'Khôi phục bản câu trước đồng bộ',async()=>{if(busy()||!canChange())return;const original=getBank(),owner=profile?.email?.toLowerCase();if(!await askConfirm(`Lấy lại nội dung cũ của ${record.questions.length} câu? Câu cùng slide sẽ được thay bằng bản trước đồng bộ; câu mới khác vẫn giữ.`,{title:'Khôi phục trước đồng bộ',okText:'Khôi phục',danger:true}))return;if(owner!==profile?.email?.toLowerCase()||owner!==record.owner||getBank()!==original||busy()||!canChange()){notice.textContent='Thư viện hoặc tài khoản đã thay đổi. Hãy mở lại bản khôi phục.';return}try{const keys=new Set(record.questions.map(bankQuestionKey)),replaced=original.filter(q=>keys.has(bankQuestionKey(q)));if(replaced.length)await recoveryStore.archive(replaced,'Trước khi khôi phục bản đồng bộ',{kind:'sync',owner});if(getBank()!==original||owner!==profile?.email?.toLowerCase())throw Error('Thư viện vừa thay đổi. Chưa khôi phục.');if(!setBank(mergeQuestionBanks(original.filter(q=>!keys.has(bankQuestionKey(q))),record.questions)))throw Error('Chưa lưu được bản khôi phục.');notice.textContent='Đã khôi phục các câu đã chọn. Các câu khác được giữ.';render()}catch(error){notice.textContent=error.message}});continue;
+    }
+    const candidates=recoverableQuestions(getBank(),record.questions);if(!candidates.length)continue;available++;
     const article=add(list,'article',undefined,'subject-library-card');add(article,'h3',record.label);add(article,'p',`${candidates.length} câu có thể lấy lại${record.createdAt?' · '+new Date(record.createdAt).toLocaleString('vi-VN'):''}`);
     button(article,'Khôi phục '+candidates.length+' câu',async()=>{
      if(busy()||!canChange())return;
@@ -122,5 +117,5 @@ export function setupLibraryManager({base,getBank,setBank,getGeneration,getToken
    operation.signal.throwIfAborted();const before=getBank().length,merged=mergeQuestionBanks(getBank(),result.questions);if(!setBank(merged))throw Error('Chưa lưu được thư viện khôi phục. Dữ liệu cũ vẫn giữ.');status(`Đã khôi phục ${result.questions.length} câu và ${result.images.size} ảnh; thêm ${merged.length-before} câu mới. Các môn cũ vẫn được giữ.`);render();
   }catch(error){status(error.name==='AbortError'?'Đã dừng khôi phục; thư viện cũ vẫn được giữ.':error.message)}finally{operation=null;event.target.value='';stop.hidden=!sync.isBusy();refreshButtons()}
  };
- render();return {render,deleteQuestions,deleteSubject:key=>{const group=practiceSubjects(getBank()).find(g=>g.key===key);if(group)return deleteQuestions(q=>subjectKey(q)===key,group.label)},changed(){render();sync.changed()},account(value){profile=value;sync.account(value);refreshButtons()},isBusy:busy,isApplying:sync.isApplying,pause(){operation?.abort();sync.cancel()},sync};
+ render();return {render,deleteQuestions,deleteSubject:key=>{const group=practiceSubjects(getBank()).find(g=>g.key===key);if(group)return deleteQuestions(q=>subjectKey(q)===key,group.label)},changed(){render();sync.changed()},account(value){if(profile?.email!==value?.email)document.querySelectorAll('.library-recovery-dialog,.library-conflict-dialog').forEach(d=>d.close());profile=value;sync.account(value);refreshButtons()},isBusy:busy,isApplying:sync.isApplying,pause(){operation?.abort();sync.cancel()},sync};
 }

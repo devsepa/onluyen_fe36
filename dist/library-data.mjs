@@ -41,7 +41,8 @@ export async function mergePrivateLibrary({local,remote,baseline={},deleted=[],p
   let chosen;
   if(left&&right&&lh[key]===rh[key])chosen={...right,...left,mediaId:left.mediaId||right.mediaId};
   else if(localChanged&&remoteChanged||!base&&left&&removed.has(key)){
-   conflicts.push({key,local:left||null,remote:right||null});if(!policy)continue;chosen=policy==='local'?left:right;
+   const decision=typeof policy==='object'&&policy?policy[key]:policy;
+   conflicts.push({key,local:left||null,remote:right||null,remoteDeleted:removed.has(key)});if(!['local','remote'].includes(decision))continue;chosen=decision==='local'?left:right;
   }else if(localChanged)chosen=left;
   else if(remoteChanged||removed.has(key))chosen=right;
   else chosen=left||right;
