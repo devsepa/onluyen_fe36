@@ -348,6 +348,7 @@ function switchView(next, mode) {
   if (mode) preferredMode = mode;
   if (next === "result" && !lastResult) next = "history";
   view = next;
+  document.body.classList.toggle("slides-active",view==="slides");
   if(next!=='slides')slideStudy?.hide();
   if(next!=='practice')accountHome.append(quizAccountControl);
   renderNotice();
@@ -370,7 +371,7 @@ function switchView(next, mode) {
   $("pageTitle").textContent = title;
   $("pageDescription").textContent = description;
   $("pageDescription").hidden = !description;
-  $("pageHeading").hidden = view === "practice";
+  $("pageHeading").hidden = view === "practice" || view === "slides";
   document.body.classList.toggle(
     "exam-active",
     !!session && !session.done && session.mode !== "study",
