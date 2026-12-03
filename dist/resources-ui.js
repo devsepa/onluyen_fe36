@@ -183,7 +183,7 @@ export function setupResources({message,onImport,onDeferredQuestion=()=>false,on
    for(const failure of result.failures)if(!result.diagnostics.some(d=>d.id===failure.id))slideReview.fail(failure,failure.error);
    if(!result.questions.length&&!result.deferred?.length){status('Chưa thay đổi ngân hàng câu hỏi.');return message('Chưa tìm thấy slide đủ điều kiện câu hỏi – lựa chọn. Trang quảng cáo, hướng dẫn và ảnh chưa xác định không được nhập. '+result.failures.map(f=>`${f.name}: ${f.error}`).join('\n'))}
    if(result.failures.length&&!await (window.askConfirm ? window.askConfirm(`Có ${result.failures.length} tài liệu chưa đọc được:\n${result.failures.map(f=>`${f.name}: ${f.error}`).join('\n')}\n\nTiếp tục dùng ${result.sources.length} tài liệu đã đọc được?`,{title:'Tài liệu chưa đọc được',danger:true,okText:'Tiếp tục'}) : confirm(`Có ${result.failures.length} tài liệu chưa đọc được:\n${result.failures.map(f=>`${f.name}: ${f.error}`).join('\n')}\n\nTiếp tục dùng ${result.sources.length} tài liệu đã đọc được?`))){status('Đã giữ ngân hàng trước.');return}
-   if(!onImport(result))return;
+   if(!await onImport(result)){status('Đã huỷ nhập/cập nhật. Thư viện câu hỏi được giữ nguyên.');return;}
    const remaining=result.sources.reduce((n,s)=>n+s.remaining,0);
    status(`Đã sẵn sàng: ${result.questions.length} câu từ ${result.sources.length} tài liệu.${remaining?` Còn ${remaining} trang chưa đọc; tăng số câu hoặc chọn Đọc toàn bộ để nhập thêm.`:''}`);
    const excluded=result.diagnostics.reduce((n,d)=>n+(d.excluded||0),0),unknown=result.diagnostics.reduce((n,d)=>n+(d.unresolved||0),0);

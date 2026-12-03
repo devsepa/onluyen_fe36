@@ -1,5 +1,6 @@
 import {scopePracticeQuestions} from './practice-scope.mjs';
 import {resultSummary} from './review-issues.mjs';
+import {planImportUpdate,applyImportUpdate,reviewImportUpdate} from './import-update.mjs';
 import {setupExamSimulation} from './exam-simulation.mjs';
 import {setupFocusCard} from './focus-card.mjs?v=2026.11.16.26';
 import {describeUserError,contextualError} from './user-errors.mjs';
@@ -435,7 +436,7 @@ const resources = setupResources({
   onAccountError: (text) => message(text),
   message: (text) => message(text, "sources"),
   hasActiveSession: () => !!session && !session.done,
-  onImport: (result) => {
+  onImport: async (result) => {
     if (aiRunning || (session && !session.done)) {
       message(
         "Dừng AI và hoàn thành bài đang làm trước khi thêm câu hỏi.",
@@ -443,7 +444,11 @@ const resources = setupResources({
       );
       return false;
     }
-    const merged = mergeQuestionBanks(bank,result.questions);
+    const before=bank,plan=planImportUpdate(bank,result);
+    const choices=plan.rows.some(r=>['changed','protected','removed'].includes(r.kind))?await reviewImportUpdate(plan):{};
+    if(!choices)return false;
+    if(bank!==before||session&&!session.done||aiRunning){message('Thư viện hoặc tác vụ đã thay đổi trong khi duyệt. Hãy nhập lại để đối chiếu bản mới nhất.','sources');return false}
+    const merged = applyImportUpdate(bank,plan,choices);
     if (!write("sot-bank", merged)) return false;
     bank = merged;
     pendingImportBank = bank;
@@ -455,7 +460,9 @@ const resources = setupResources({
     if (view === "library") renderLibrary();
     $("openImportedBank").hidden = false;
     $("openImportedBank").textContent =
-      `Kiểm tra ${bank.length} câu hỏi đã nhập →`;
+      `Mở thư viện · thêm ${plan.counts.new}, đã có ${plan.counts.existing}, cập nhật ${(choices.update||[]).length}, xoá ${(choices.remove||[]).length} →`;
+    const report=document.getElementById('importUpdateReport')||document.createElement('section');report.id='importUpdateReport';report.className='card import-update-report';report.replaceChildren();
+    const title=document.createElement('h3');title.textContent='Kết quả thêm / cập nhật tài liệu';const body=document.createElement('p');body.textContent=`Môn ${plan.subjects.join(', ')||'theo nguồn'} · Thêm ${plan.counts.new} câu mới · ${plan.counts.existing} câu đã có · Cập nhật ${(choices.update||[]).length} · Xoá ${(choices.remove||[]).length} · Giữ ${plan.counts.changed+plan.counts.protected-(choices.update||[]).length} câu có thay đổi · ${plan.counts.unread} câu cũ chưa quét lại · ${plan.counts.removed-(choices.remove||[]).length} câu không còn trên nguồn được giữ. Các slide lỗi/chưa nhận diện xem trong Kiểm tra & duyệt từng slide.`;report.append(title,body);document.getElementById('resourceStatus').after(report);
     scheduleAutoAi();
     return true;
   },
