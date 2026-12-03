@@ -1,6 +1,7 @@
 import {scopePracticeQuestions} from './practice-scope.mjs';
 import {resultSummary} from './review-issues.mjs';
 import {planImportUpdate,applyImportUpdate,reviewImportUpdate} from './import-update.mjs';
+import {setupSlideStudy} from './slide-study.mjs';
 import {setupExamSimulation} from './exam-simulation.mjs';
 import {setupFocusCard} from './focus-card.mjs?v=2026.11.16.26';
 import {describeUserError,contextualError} from './user-errors.mjs';
@@ -172,7 +173,9 @@ let view = "shared",
 libraryTracker=createBankTracker(bank);bank=libraryTracker.stamp(bank);
 const examSimulation=setupExamSimulation({getSession:()=>session,persist:()=>write('sot-session',session)});
 const pageSize = 10;
+let slideStudy,slideStudyProfile=null,slideStudySources=[];
 const pageInfo = {
+  slides: ['Học theo slide','Học theo slide','Xem ảnh và ghi chú gốc, giữ đúng thứ tự và số slide từ tài liệu.'],
   shared: [
     "Kho đề & Ôn luyện",
     "Kho đề & Ôn luyện",
@@ -345,6 +348,7 @@ function switchView(next, mode) {
   if (mode) preferredMode = mode;
   if (next === "result" && !lastResult) next = "history";
   view = next;
+  if(next!=='slides')slideStudy?.hide();
   if(next!=='practice')accountHome.append(quizAccountControl);
   renderNotice();
   if (view !== "practice") {preloadingSession = null;explanationQueue.cancel();}
@@ -374,6 +378,7 @@ function switchView(next, mode) {
   refreshStats();
   if (view === "shared") {shared.load();studyTools?.render();}
   if (view === "library") renderLibrary();
+  if (view === "slides") slideStudy?.render();
   if (view === "practice") renderPractice();
   if (view === "history") renderHistory();
   if (view === "result") renderResult(lastResult);
@@ -415,6 +420,8 @@ const account = setupAccount({
   },
 });
 const resources = setupResources({
+  onPresentation:p=>slideStudy?.add(p),
+  onSources:items=>{slideStudySources=items;slideStudy?.setSources(items)},
   getSourceState:id=>{const qs=bank.filter(q=>q.sourceId===id);return {count:qs.length,ready:qs.filter(readyForPractice).length}},
   onSourceAction:(action,resource)=>{if(action==='publish'){shared.openPublish(resource.id);return}if(action==='library'){switchView('library');$('sourceFilter').value=resource.id;$('sourceFilter').dispatchEvent(new Event('change'));$('library').scrollIntoView({block:'start'})}},
   onManualApprove: (question) => {
@@ -424,6 +431,7 @@ const resources = setupResources({
     if(!write('sot-bank',next))return false;bank=next;sourceSummary=sources().map(([,name])=>name).join(' · ');write('sot-source',sourceSummary);refreshStats();return true;
   },
   onAccountChange: (profile) => {
+    slideStudyProfile=profile;slideStudy?.setAccount(profile);
     account.update(profile);
     libraryProfile=profile;setTimeout(()=>{libraryManager?.account(profile);quality?.setProfile(profile)},0);
     $("sourceAccessNotice").hidden = !!profile;
@@ -486,6 +494,8 @@ const resources = setupResources({
     return { count: count() };
   },
 });
+slideStudy=setupSlideStudy({root:$('slides'),getImage:(q,options)=>resources.slideBlob(q,options),loadSource:id=>resources.loadPresentation(id),isActive:()=>view==='slides',openSources:()=>switchView('sources')});
+slideStudy.setAccount(slideStudyProfile).then(()=>slideStudy.setSources(slideStudySources));
 const shared = setupSharedDecks({
   base: DATA_API_BASE,
   preparationBase: AI_API_BASE,

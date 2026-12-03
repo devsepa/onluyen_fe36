@@ -10,7 +10,7 @@ import {setupImportReview} from './import-review.mjs';
 import {contextualError} from './user-errors.mjs';
 
 const $=id=>document.getElementById(id);
-export function setupResources({message,onImport,onDeferredQuestion=()=>false,onManualApprove=()=>false,hasActiveSession,onAccountChange=()=>{},onAccountError=message,getSourceState=()=>({count:0,ready:0}),onSourceAction=()=>{}}){
+export function setupResources({message,onImport,onDeferredQuestion=()=>false,onManualApprove=()=>false,hasActiveSession,onAccountChange=()=>{},onAccountError=message,getSourceState=()=>({count:0,ready:0}),onSourceAction=()=>{},onPresentation=()=>{},onSources=()=>{}}){
  let token=null,expires=0,files=[],suggestions=[],selected=new Map(),controller=null,busy=false,epoch=0;
  let expiryTimer,profileController;
  let accountProfile=null,classifying=false,backgroundId=0,slideReview;
@@ -18,7 +18,7 @@ export function setupResources({message,onImport,onDeferredQuestion=()=>false,on
  function saveConnection(){try{if(token&&expires>Date.now())sessionStorage.setItem(sessionKey,JSON.stringify({token,expires,profile:accountProfile,clientId:resolveGoogleClientId()}));else sessionStorage.removeItem(sessionKey)}catch{}}
  function updateProfile(profile){accountProfile=profile;saveConnection();slideReview?.setAccount(profile);onAccountChange(profile)}
  const thumbnailCache=new Map(),presentations=new Map(),thumbnailQueue=createGoogleReadQueue(),slideBytes=createSlideBlobCache({owner:()=>accountProfile?.email,load:loadSlideBlob});
- function rememberPresentation(p){presentations.set(p.presentationId,{created:Date.now(),promise:Promise.resolve(p)})}
+ function rememberPresentation(p){for(const url of thumbnailCache.keys())if(presentationIdFromLink(url)===p.presentationId)thumbnailCache.delete(url);presentations.set(p.presentationId,{created:Date.now(),promise:Promise.resolve(p)});onPresentation(p)}
  function expireConnection(){backgroundId++;classifying=false;thumbnailCache.clear();presentations.clear();slideBytes.clear();token=null;expires=0;updateProfile(null)}
  function scheduleExpiry(){clearTimeout(expiryTimer);expiryTimer=setTimeout(expireConnection,Math.max(0,expires-Date.now()))}
  function status(text){$('resourceStatus').textContent=text}
@@ -68,6 +68,7 @@ export function setupResources({message,onImport,onDeferredQuestion=()=>false,on
   }
  }
  function renderSelected(){
+  onSources([...files,...selected.values()]);
   slideReview?.setSources([...files,...selected.values()]);
   $('selectedResources').replaceChildren();
   const visible=new Map([...suggestions,...selected.values()].map(r=>[r.id,r]));
@@ -260,5 +261,5 @@ export function setupResources({message,onImport,onDeferredQuestion=()=>false,on
   if(options.maxBytes&&blob.size>options.maxBytes&&!options.forceThumbnail)return loadSlideBlob(q,{...options,forceThumbnail:true});
   return blob;
  }
- return {connect,disconnect,readAnswers,apiToken,slideImage,slideBlob,active,isBusy:()=>busy||classifying};
+ return {connect,disconnect,readAnswers,apiToken,slideImage,slideBlob,active,async loadPresentation(id){apiToken();const run=epoch;const p=await request(`https://slides.googleapis.com/v1/presentations/${encodeURIComponent(id)}`);if(run!==epoch||!active())throw Error('Kết nối tài khoản đã thay đổi.');if(p.presentationId!==id)throw Error('Tài liệu trả về không khớp nguồn.');rememberPresentation(p);return p},isBusy:()=>busy||classifying};
 }
