@@ -2967,3 +2967,5 @@ body.slide-study-fullscreen-active .sidebar,body.slide-study-fullscreen-active .
 @media(max-width:760px){#slides.slide-study-ready{height:calc(100dvh - 88px)}#slides.slide-study-ready.slide-study-expanded{height:100dvh}}
 
 #slides.slide-study-ready{height:var(--slide-study-height,calc(100dvh - 88px))}#slides.slide-study-ready.slide-study-expanded{height:100dvh}
+
+.slide-practice-dialog{width:min(480px,calc(100vw - 24px));max-height:90dvh;overflow:auto}.slide-practice-dialog form{display:grid;gap:12px}.slide-practice-dialog label{display:grid;gap:6px}.slide-practice-dialog input,.slide-practice-dialog button{min-height:44px}.slide-practice-dialog p{line-height:1.7;overflow-wrap:anywhere}
