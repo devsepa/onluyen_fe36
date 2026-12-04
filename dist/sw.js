@@ -12,7 +12,7 @@ async function save(request,response){
 async function existing(request){try{const current=await(await caches.open(CACHE_NAME)).match(request);if(current)return current;for(const key of (await caches.keys()).filter(k=>k.startsWith(CACHE_PREFIX)&&k!==CACHE_NAME).reverse()){const response=await(await caches.open(key)).match(request);if(response)return response}}catch{}}
 async function precache(){
  const home=new URL(BASE,self.location.origin),response=await fetch(home,{cache:'no-cache'});if(!response.ok)return;const html=await response.clone().text();if(!await save(home,response))return;
- const queue=[...html.matchAll(/(?:src|href)=["']([^"']+\.(?:js|mjs|css|jpg|jpeg|png|json)(?:\?[^"']*)?)["']/g)].map(m=>new URL(m[1],home)),seen=new Set();queue.push(new URL('slingshot-game.mjs?v='+RELEASE_VERSION,home));
+ const queue=[...html.matchAll(/(?:src|href)=["']([^"']+\.(?:js|mjs|css|jpg|jpeg|png|json)(?:\?[^"']*)?)["']/g)].map(m=>new URL(m[1],home)),seen=new Set();
  while(queue.length&&seen.size<MAX_ENTRIES-4){const url=queue.shift();if(!asset(url)||seen.has(url.href))continue;seen.add(url.href);try{const res=await fetch(url,{cache:'force-cache'});if(!res.ok)continue;await save(url,res);if(/\.(?:js|mjs)$/.test(url.pathname)&&!url.pathname.endsWith('/sw.js')){const code=await res.text();for(const m of code.matchAll(/from\s+['"](\.\/[^'"]+\.(?:js|mjs)(?:\?[^'"]*)?)['"]/g))queue.push(new URL(m[1],url))}}catch{/* Remaining cached files still work offline. */}}
 }
 self.addEventListener('install',event=>{self.skipWaiting();event.waitUntil(precache().catch(()=>{}))});

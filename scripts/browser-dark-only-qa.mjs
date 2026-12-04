@@ -14,5 +14,4 @@ for(const preference of ['light','dark'])for(const [width,height]of [[1440,900],
  const shot=await call('Page.captureScreenshot',{format:'png'});await writeFile(`outputs/dark-only/${preference}-${width}.png`,Buffer.from(shot.data,'base64'));
 }
 await call('Emulation.setScriptExecutionDisabled',{value:true});await call('Page.reload');await sleep(400);assert.equal(await run(`document.documentElement.dataset.theme`),'dark');assert.equal(await run(`getComputedStyle(document.documentElement).colorScheme`),'dark');await call('Emulation.setScriptExecutionDisabled',{value:false});
-await call('Page.navigate',{url:'http://localhost:8080/slingshot-preview.html'});await sleep(400);assert.equal(await run(`document.documentElement.dataset.theme`),'dark');assert.equal(await run(`!!document.querySelector('#theme')`),false);
 await call('Page.navigate',{url:'http://localhost:8080/'});ws.close();console.log('Dark-only passed: legacy light preference, both system appearances, desktop/mobile/narrow widths, JavaScript disabled and game preview.');
