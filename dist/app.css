@@ -2972,3 +2972,5 @@ body.slide-study-fullscreen-active .sidebar,body.slide-study-fullscreen-active .
 
 /* One clear primary action in the compact slide toolbar. */
 #slides .slide-study-nav .slide-study-practice-action{background:#164e63;border:1px solid #22d3ee;color:#ecfeff;font-weight:700;box-shadow:none;white-space:nowrap;transition:background-color .15s ease,border-color .15s ease,box-shadow .15s ease;transform:none}#slides .slide-study-nav .slide-study-practice-action:hover{background:#0e7490;border-color:#67e8f9;box-shadow:0 0 0 2px #22d3ee24;transform:none}#slides .slide-study-nav .slide-study-practice-action:focus-visible{outline:2px solid #a5f3fc;outline-offset:3px;background:#0e7490}#slides .slide-study-nav .slide-study-practice-action:active{background:#155e75;box-shadow:none}@media(prefers-reduced-motion:reduce){#slides .slide-study-nav .slide-study-practice-action{transition:none}}
+
+.slide-study-image[aria-busy=true]>p{position:absolute;right:8px;bottom:8px;z-index:1;margin:0;padding:6px 10px;border-radius:6px;background:#0b1220e8;color:#cbd5e1;font-size:11px;max-width:calc(100% - 16px)}
