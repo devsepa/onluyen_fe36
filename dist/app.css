@@ -2969,3 +2969,6 @@ body.slide-study-fullscreen-active .sidebar,body.slide-study-fullscreen-active .
 #slides.slide-study-ready{height:var(--slide-study-height,calc(100dvh - 88px))}#slides.slide-study-ready.slide-study-expanded{height:100dvh}
 
 .slide-practice-dialog{width:min(480px,calc(100vw - 24px));max-height:90dvh;overflow:auto}.slide-practice-dialog form{display:grid;gap:12px}.slide-practice-dialog label{display:grid;gap:6px}.slide-practice-dialog input,.slide-practice-dialog button{min-height:44px}.slide-practice-dialog p{line-height:1.7;overflow-wrap:anywhere}
+
+/* One clear primary action in the compact slide toolbar. */
+#slides .slide-study-nav .slide-study-practice-action{background:#164e63;border:1px solid #22d3ee;color:#ecfeff;font-weight:700;box-shadow:none;white-space:nowrap;transition:background-color .15s ease,border-color .15s ease,box-shadow .15s ease;transform:none}#slides .slide-study-nav .slide-study-practice-action:hover{background:#0e7490;border-color:#67e8f9;box-shadow:0 0 0 2px #22d3ee24;transform:none}#slides .slide-study-nav .slide-study-practice-action:focus-visible{outline:2px solid #a5f3fc;outline-offset:3px;background:#0e7490}#slides .slide-study-nav .slide-study-practice-action:active{background:#155e75;box-shadow:none}@media(prefers-reduced-motion:reduce){#slides .slide-study-nav .slide-study-practice-action{transition:none}}
