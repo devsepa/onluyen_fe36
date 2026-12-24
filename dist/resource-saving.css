@@ -25,3 +25,11 @@ html[data-background-motion="off"] body .sidebar .sidebar-heading .brand-logo-s.
  html body .slide-study-thumbnail{transition:none;box-shadow:none}html body .shared-deck{box-shadow:none}
  html body dialog::backdrop{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 }
+
+@media(max-width:760px),(pointer:coarse){
+ html body .sidebar nav{transition:none!important;animation:none!important}
+ html body:not(.mobile-menu-open) .sidebar nav{transition:none!important}
+ html body.mobile-menu-open .sidebar nav{opacity:1;transform:none}
+}
+
+@media(max-width:760px){html body:not(.mobile-menu-open) .sidebar nav{display:none!important}}
