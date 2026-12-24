@@ -54,6 +54,6 @@ export function setupFocusCard({now=()=>new Date()}={}){
      currentDigits[idx]=d;
    });
  }
- tick();const timer=setInterval(()=>{if(!document.hidden)tick()},1000);document.addEventListener('visibilitychange',tick);
+ tick();const timer=setInterval(()=>{if(!document.hidden&&card.getClientRects().length)tick()},1000);document.addEventListener('visibilitychange',tick);
  return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',tick)};
 }

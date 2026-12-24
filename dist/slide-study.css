@@ -15,3 +15,25 @@ body.slide-study-fullscreen-active .sidebar,body.slide-study-fullscreen-active .
 .slide-study-image[aria-busy=true]>p{position:absolute;right:8px;bottom:8px;z-index:1;margin:0;padding:6px 10px;border-radius:6px;background:#0b1220e8;color:#cbd5e1;font-size:11px;max-width:calc(100% - 16px)}
 
 .slide-practice-dialog details p{white-space:pre-wrap;max-height:24dvh;overflow:auto}
+
+/* Landscape phones keep the filmstrip beside the slide, with notes in their own scroll area. */
+@media(orientation:landscape) and (max-height:600px) and (max-width:1100px){
+ body.slide-study-learning .topbar{display:none}body.slide-study-learning .page-content{padding:4px max(6px,env(safe-area-inset-right)) 4px max(6px,env(safe-area-inset-left))}
+ #slides.slide-study-ready>.slide-study-workspace,#slides.slide-study-ready.slide-study-expanded>.slide-study-workspace{display:grid;grid-template-columns:132px minmax(0,1fr);gap:6px;min-height:0;overflow:hidden}
+ #slides.slide-study-ready .slide-study-list,#slides.slide-study-ready.slide-study-expanded .slide-study-list{display:flex;flex-direction:column;order:0;width:auto;height:100%;min-height:0;padding:6px;gap:4px}
+ #slides.slide-study-ready .slide-study-list h2{font-size:11px;margin:0}#slides.slide-study-ready .slide-study-list>input{min-height:28px;height:28px;padding:4px;font-size:10px;margin:0}
+ #slides.slide-study-ready .slide-study-thumbnails{display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;flex:1;min-height:0;scrollbar-gutter:stable}
+ #slides.slide-study-ready .slide-study-thumbnail{width:100%;padding:4px;gap:3px}#slides.slide-study-ready .slide-study-thumbnail>span:last-child{font-size:9px}
+ #slides.slide-study-ready .slide-study-main,#slides.slide-study-ready.slide-study-expanded .slide-study-main{height:100%;min-height:0;overflow:hidden;padding:6px;display:grid;grid-template-columns:minmax(0,1fr) minmax(125px,24%);grid-template-rows:auto minmax(0,1fr) auto;gap:6px}
+ #slides.slide-study-ready .slide-study-nav{grid-column:1/-1;margin:0;gap:4px;min-width:0}#slides.slide-study-ready .slide-study-nav button{min-height:30px;font-size:10px;padding:5px 7px}#slides.slide-study-ready .slide-study-nav input{height:30px;min-height:30px;width:45px}
+ #slides.slide-study-ready .slide-study-image,#slides.slide-study-ready.slide-study-expanded .slide-study-image{grid-column:1;grid-row:2;min-height:0;height:auto;margin:0;overflow:hidden}
+ #slides.slide-study-ready .slide-study-main>button{grid-column:1;grid-row:3;min-height:26px;margin:0;justify-self:start}
+ #slides.slide-study-ready .slide-study-notes,#slides.slide-study-ready.slide-study-expanded .slide-study-notes{grid-column:2;grid-row:2/4;margin:0;padding:6px;border:1px solid var(--line);border-radius:8px;min-height:0;overflow:auto;display:flex;flex-direction:column}
+ #slides.slide-study-ready .slide-study-notes h2{font-size:11px}#slides.slide-study-ready .slide-study-notes pre{flex:1;min-height:0;max-height:none;font-size:11px;padding:6px;overflow:auto}
+ #slides.slide-study-ready .slide-study-main>details{display:none}#slides.slide-study-ready .slide-study-controls{margin-bottom:4px}#slides.slide-study-ready .slide-study-controls>summary{padding:5px 8px;min-height:26px;font-size:10px}
+}
+
+@media(orientation:landscape) and (max-height:600px) and (max-width:1100px){
+ #slides.slide-study-ready>.slide-study-workspace>.slide-study-list{grid-column:1;grid-row:1;order:0}
+ #slides.slide-study-ready>.slide-study-workspace>.slide-study-main{grid-column:2;grid-row:1;order:0}
+}

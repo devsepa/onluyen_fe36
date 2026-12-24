@@ -145,7 +145,7 @@ export function setupClockWidget() {
   // Initial tick & start 8s greeting timer
   tick();
   triggerGreetingSlide();
-  const timer = setInterval(tick, 1000);
+  const timer = setInterval(()=>{if(!document.hidden&&[...getAllWidgets()].some(w=>w.getClientRects().length))tick()}, 1000);
 
   return () => {
     clearInterval(timer);

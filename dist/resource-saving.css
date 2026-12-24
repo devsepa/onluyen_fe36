@@ -17,3 +17,11 @@ html[data-background-motion="off"] body .sidebar .sidebar-heading .brand-logo-s.
  html body *,html body *::before,html body *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
  html body .aurora-stream,html body .focus-stars,html body .reel-colon,html body .brand-orbit,html body .brand-text strong,html body .brand-text strong:after,html body #soundToggle.is-playing .capsule-disc,html body #soundToggle.is-playing .capsule-eq span{animation:none!important;will-change:auto!important}
 }
+
+/* Touch devices use a static interface to avoid continuous compositor work. */
+@media(pointer:coarse),(max-width:600px){
+ html body .sidebar-bg-glow,html body .sidebar-tip::before,html body .deck-doc-stack,html body .doc-stack-svg,html body .focus-card *,html body .clock-widget *,html body .brand-orbit *,html body .brand-text *,html body .capsule-eq *,html body .deck-illu-col *{animation:none!important;will-change:auto!important}
+ html body .card,html body .topbar,html body .sidebar,html body dialog{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+ html body .slide-study-thumbnail{transition:none;box-shadow:none}html body .shared-deck{box-shadow:none}
+ html body dialog::backdrop{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+}
